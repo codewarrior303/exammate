@@ -1951,14 +1951,20 @@ export default function Home() {
           error?: string;
         };
       } catch {
-        throw new Error("Google disconnect failed. Invalid server response.");
+        disconnectResult = {};
       }
-      if (!disconnectResponse.ok) {
+
+      // Always clear client-side session so the user is never stuck in a zombie logged-in state
+      try {
+        await authClient.signOut();
+      } catch (signOutErr) {
+        console.warn("Client signOut warning:", signOutErr);
+      }
+
+      if (!disconnectResponse.ok && disconnectResponse.status !== 401) {
         throw new Error(disconnectResult.error || "Google disconnect failed.");
       }
-      const result = await authClient.signOut();
-      if (result?.error)
-        throw new Error(result.error.message || "Google disconnect failed.");
+
       lastCalendarSyncRef.current = "";
       setRocketFlight("launching");
       setMessage("Google disconnected. Calendar events kept.");

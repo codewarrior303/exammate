@@ -127,6 +127,9 @@ export const auth = betterAuth({
       allowUnlinkingAll: true,
     },
   },
+  session: {
+    freshAge: 0,
+  },
   advanced: {
     useSecureCookies: isProduction,
     defaultCookieAttributes: {
