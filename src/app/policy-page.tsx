@@ -23,7 +23,7 @@ export default function PolicyPage({
         <h1 className="mb-6 border-b border-teal-500/20 pb-4 font-tech text-2xl font-bold text-white sm:text-3xl">
           {title}
         </h1>
-        <div className="space-y-4 text-sm leading-relaxed text-[#cbd5e1] [overflow-wrap:anywhere]">
+        <div className="space-y-4 text-sm leading-relaxed text-[#cbd5e1] [overflow-wrap:anywhere] text-justify">
           {children}
         </div>
       </article>
