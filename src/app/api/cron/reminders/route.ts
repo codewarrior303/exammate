@@ -48,7 +48,7 @@ async function handleReminders(request: NextRequest) {
     // Reserved users always get their emails first, before the general quota
     const RESERVED_EMAILS = new Set([
       "2025100000077@seu.edu.bd",
-      "2025100000113@seu.edu.bd",
+      "2025100000115@seu.edu.bd",
       "2025100000314@seu.edu.bd",
       "2023000000045@seu.edu.bd",
       // 5th slot: add email here later
