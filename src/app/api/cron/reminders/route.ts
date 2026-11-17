@@ -45,7 +45,28 @@ async function handleReminders(request: NextRequest) {
       userGroups.set(email, list);
     }
 
-    for (const [userEmail, reminders] of userGroups) {
+    // Reserved users always get their emails first, before the general quota
+    const RESERVED_EMAILS = new Set([
+      "2025100000077@seu.edu.bd",
+      "2025100000113@seu.edu.bd",
+      "2025100000314@seu.edu.bd",
+      "2023000000045@seu.edu.bd",
+      // 5th slot: add email here later
+    ]);
+
+    // Process reserved users first, then everyone else
+    const reserved: [string, typeof dueReminders][] = [];
+    const general: [string, typeof dueReminders][] = [];
+    for (const entry of userGroups) {
+      if (RESERVED_EMAILS.has(entry[0])) {
+        reserved.push(entry);
+      } else {
+        general.push(entry);
+      }
+    }
+    const orderedGroups = [...reserved, ...general];
+
+    for (const [userEmail, reminders] of orderedGroups) {
       if (allQuotaExhausted) {
         deferred += reminders.length;
         continue;

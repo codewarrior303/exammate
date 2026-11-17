@@ -246,14 +246,14 @@ const GOOGLE_CALENDAR_SCOPES = [
 
 const GOOGLE_DRIVE_SCOPES = [
   ...GOOGLE_IDENTITY_SCOPES,
-  "https://www.googleapis.com/auth/drive.readonly",
+  "https://www.googleapis.com/auth/drive.file",
 ];
 
 // A Drive import can request Drive and Calendar together in one Google
 // consent flow. Users may grant Drive only; Calendar remains optional.
 const GOOGLE_CALENDAR_DRIVE_SCOPES = [
   ...GOOGLE_CALENDAR_SCOPES,
-  "https://www.googleapis.com/auth/drive.readonly",
+  "https://www.googleapis.com/auth/drive.file",
 ];
 
 const PENDING_DRIVE_IMPORT_KEY = "examMate:pendingDriveImport";
@@ -4849,7 +4849,7 @@ export default function Home() {
             <button
               type="button"
               onClick={() => window.location.assign("https://ahnafabir.vercel.app/")}
-              className="border-0 bg-transparent p-0 font-medium text-[#94A3B8] transition-colors hover:text-teal-300"
+              className="relative border-0 bg-transparent p-0 font-medium text-teal-300 after:absolute after:bottom-0 after:left-0 after:h-[1.5px] after:w-0 after:bg-teal-300 after:transition-all after:duration-300 hover:after:w-full"
             >
               Ahnaf Shahriar Abir
             </button>

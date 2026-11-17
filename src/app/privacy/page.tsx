@@ -73,7 +73,7 @@ export default function PrivacyPage() {
             Private Drive import is optional. When you request it, ExamMate
             asks Google for{" "}
             <code className="break-all rounded border border-teal-500/20 bg-teal-950/60 px-1.5 py-0.5 font-mono text-[11px] text-teal-200 sm:text-xs">
-              https://www.googleapis.com/auth/drive.readonly
+              https://www.googleapis.com/auth/drive.file
             </code>
             . Google defines this scope as read access to Drive files available
             to the authorized account. In ExamMate, the import endpoint is
