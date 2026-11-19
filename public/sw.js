@@ -1,9 +1,11 @@
-const CACHE_NAME = "exammate-offline-v13";
+const CACHE_NAME = "exammate-offline-v14";
 const OFFLINE_PAGE = "/offline.html";
 const OFFLINE_ASSETS = [
   OFFLINE_PAGE,
   "/offline/offline-app.js",
   "/offline/exporter.js",
+  "/fonts/plus-jakarta-sans-500.ttf",
+  "/fonts/plus-jakarta-sans-700.ttf",
   "/icons/exammate-192.png?v=7",
   "/icons/exammate-512.png?v=7",
   "/icons/exammate-maskable-512.png?v=7",

@@ -33,6 +33,7 @@ import {
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { registerPlusJakartaSans } from "@/lib/pdf-font";
 import { InstallAppButton } from "./install-app-button";
 import { RouteLoadingLink } from "./route-loading-link";
 import {
@@ -1982,6 +1983,7 @@ export default function Home() {
     ]);
 
     const doc = new jsPDF({ orientation: "landscape" });
+    await registerPlusJakartaSans(doc);
     doc.setProperties({
       title: "ExamMate-Schedule",
       subject: "ExamMate exam schedule",
@@ -1989,11 +1991,11 @@ export default function Home() {
     });
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
-    doc.setFont("helvetica", "bold");
+    doc.setFont("PlusJakartaSans", "bold");
     doc.setFontSize(22);
     doc.setTextColor(15, 45, 42);
     doc.text("Exam Routine", 14, 19);
-    doc.setFont("helvetica", "normal");
+    doc.setFont("PlusJakartaSans", "normal");
     doc.setFontSize(10);
     doc.setTextColor(92, 111, 108);
     doc.text(`Generated: ${formatGeneratedDate(new Date())}`, 14, 27);
@@ -2015,7 +2017,7 @@ export default function Home() {
       body: rows,
       startY: 39,
       styles: {
-        font: "helvetica",
+        font: "PlusJakartaSans",
         fontSize: 9,
         cellPadding: 3.5,
         textColor: [38, 52, 50],
@@ -2026,6 +2028,7 @@ export default function Home() {
       headStyles: {
         fillColor: [14, 116, 104],
         textColor: [255, 255, 255],
+        font: "PlusJakartaSans",
         fontStyle: "bold",
       },
       columnStyles: {
@@ -2040,7 +2043,7 @@ export default function Home() {
       alternateRowStyles: { fillColor: [241, 249, 247] },
       didDrawPage: () => {
         doc.setGState(new GState({ opacity: 0.1 }));
-        doc.setFont("helvetica", "bold");
+        doc.setFont("PlusJakartaSans", "bold");
         doc.setFontSize(46);
         doc.setTextColor(13, 148, 136);
         doc.text("ExamMate", pageWidth / 2, pageHeight / 2, {
@@ -2051,7 +2054,7 @@ export default function Home() {
         doc.setDrawColor(220, 232, 229);
         doc.setLineWidth(0.3);
         doc.line(14, pageHeight - 14, pageWidth - 14, pageHeight - 14);
-        doc.setFont("helvetica", "normal");
+        doc.setFont("PlusJakartaSans", "normal");
         doc.setFontSize(8);
         doc.setTextColor(105, 122, 118);
         doc.text("ExamMate", pageWidth - 14, pageHeight - 8, {
@@ -2068,8 +2071,12 @@ export default function Home() {
       setError("Generate your routine before exporting PDF.");
       return;
     }
-    const doc = await buildPdfDocument();
-    doc.save("ExamMate-Schedule.pdf");
+    try {
+      const doc = await buildPdfDocument();
+      doc.save("ExamMate-Schedule.pdf");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not prepare the PDF. Please try again.");
+    }
   }
 
   async function printPdf() {
@@ -2108,7 +2115,11 @@ export default function Home() {
     };
   }, [generatedExams, isRevealingRows]);
 
-  function fallbackExportPng() {
+  async function fallbackExportPng() {
+    await Promise.all([
+      document.fonts.load('500 16px "Plus Jakarta Sans"'),
+      document.fonts.load('700 16px "Plus Jakarta Sans"'),
+    ]);
     const scale = 2;
     const width = 1100;
     const paddingX = 40;
@@ -2132,20 +2143,20 @@ export default function Home() {
     ctx.save();
     ctx.translate(width / 2, totalHeight / 2);
     ctx.rotate(-25 * (Math.PI / 180));
-    ctx.font = "bold 90px 'Inter', sans-serif";
+    ctx.font = "bold 90px 'Plus Jakarta Sans', sans-serif";
     ctx.fillStyle = "rgba(13, 148, 136, 0.07)";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("ExamMate", 0, 0);
     ctx.restore();
 
-    ctx.font = "bold 26px 'Inter', sans-serif";
+    ctx.font = "bold 26px 'Plus Jakarta Sans', sans-serif";
     ctx.fillStyle = "#0f2d2a";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillText("Exam Routine", paddingX, 30);
 
-    ctx.font = "13px 'Inter', sans-serif";
+    ctx.font = "500 13px 'Plus Jakarta Sans', sans-serif";
     ctx.fillStyle = "#5c6f6c";
     ctx.fillText(`Generated: ${formatGeneratedDate(new Date())}`, paddingX, 66);
 
@@ -2168,7 +2179,7 @@ export default function Home() {
 
     ctx.fillStyle = "#0e7468";
     ctx.fillRect(paddingX, tableTop, tableWidth, rowHeight);
-    ctx.font = "bold 13px 'Inter', sans-serif";
+    ctx.font = "bold 13px 'Plus Jakarta Sans', sans-serif";
     ctx.fillStyle = "#ffffff";
     ctx.textBaseline = "middle";
 
@@ -2209,8 +2220,8 @@ export default function Home() {
 
         ctx.font =
           c === 3
-            ? "bold 12px 'DM Mono', monospace"
-            : "12px 'Inter', sans-serif";
+            ? "bold 12px 'Plus Jakarta Sans', sans-serif"
+            : "500 12px 'Plus Jakarta Sans', sans-serif";
         ctx.fillStyle = c === 3 ? "#0e7468" : "#263432";
 
         const maxTextWidth = colDef.width - 24;
@@ -2249,7 +2260,7 @@ export default function Home() {
     ctx.lineTo(width - paddingX, totalHeight - 35);
     ctx.stroke();
 
-    ctx.font = "11px 'Inter', sans-serif";
+    ctx.font = "500 11px 'Plus Jakarta Sans', sans-serif";
     ctx.fillStyle = "#697a76";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
@@ -2317,7 +2328,15 @@ export default function Home() {
       link.click();
     } catch (err) {
       console.warn("Direct PDF to PNG render fallback:", err);
-      fallbackExportPng();
+      try {
+        await fallbackExportPng();
+      } catch (fallbackError) {
+        setError(
+          fallbackError instanceof Error
+            ? fallbackError.message
+            : "Could not prepare the PNG. Please try again.",
+        );
+      }
     } finally {
       setPngExporting(false);
     }

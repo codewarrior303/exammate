@@ -35800,6 +35800,33 @@ try {
 var anyWindow;
 var jsPDF;
 
+// src/lib/pdf-font.ts
+var FONT_FILES = [
+  { file: "plus-jakarta-sans-500.ttf", style: "normal" },
+  { file: "plus-jakarta-sans-700.ttf", style: "bold" }
+];
+function toBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 32768) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 32768));
+  }
+  return btoa(binary);
+}
+async function registerPlusJakartaSans(doc) {
+  const fonts = await Promise.all(
+    FONT_FILES.map(async ({ file }) => {
+      const response = await fetch(`/fonts/${file}`);
+      if (!response.ok) throw new Error(`Could not load the PDF font: ${file}`);
+      return response.arrayBuffer();
+    })
+  );
+  FONT_FILES.forEach(({ file, style }, index2) => {
+    doc.addFileToVFS(file, toBase64(fonts[index2]));
+    doc.addFont(file, "PlusJakartaSans", style);
+  });
+}
+
 // src/lib/offline/exporter.ts
 var MAX_PNG_EXAMS = 160;
 function examDate(dateValue, displayDate) {
@@ -35841,20 +35868,21 @@ function rows(exams) {
     ];
   });
 }
-function downloadPdf(exams) {
+async function downloadPdf(exams) {
   if (!exams.length) throw new Error("Generate a routine before exporting PDF.");
   const doc = new E({ orientation: "landscape" });
+  await registerPlusJakartaSans(doc);
   doc.setProperties({
     title: "ExamMate-Schedule",
     subject: "ExamMate exam schedule",
     creator: "ExamMate"
   });
   const pageWidth = doc.internal.pageSize.getWidth();
-  doc.setFont("helvetica", "bold");
+  doc.setFont("PlusJakartaSans", "bold");
   doc.setFontSize(22);
   doc.setTextColor(15, 45, 42);
   doc.text("Exam Routine", 14, 19);
-  doc.setFont("helvetica", "normal");
+  doc.setFont("PlusJakartaSans", "normal");
   doc.setFontSize(10);
   doc.setTextColor(92, 111, 108);
   doc.text(`Generated: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(/* @__PURE__ */ new Date())}`, 14, 27);
@@ -35866,7 +35894,7 @@ function downloadPdf(exams) {
     body: rows(exams),
     startY: 39,
     styles: {
-      font: "helvetica",
+      font: "PlusJakartaSans",
       fontSize: 9,
       cellPadding: 3.5,
       textColor: [38, 52, 50],
@@ -35874,7 +35902,7 @@ function downloadPdf(exams) {
       lineWidth: 0.2,
       overflow: "linebreak"
     },
-    headStyles: { fillColor: [14, 116, 104], textColor: [255, 255, 255], fontStyle: "bold" },
+    headStyles: { fillColor: [14, 116, 104], textColor: [255, 255, 255], font: "PlusJakartaSans", fontStyle: "bold" },
     columnStyles: {
       0: { cellWidth: 27 },
       1: { cellWidth: 29 },
@@ -35920,11 +35948,16 @@ async function downloadPng(exams) {
     { header: "COURSE TITLE", width: 500 },
     { header: "FACULTY", width: tableWidth - 1200 }
   ];
-  measureContext.font = "17px Arial, sans-serif";
+  const measureContext = getMeasureContext();
+  await Promise.all([
+    document.fonts.load('500 17px "Plus Jakarta Sans"'),
+    document.fonts.load('700 17px "Plus Jakarta Sans"')
+  ]);
+  if (measureContext) measureContext.font = '500 17px "Plus Jakarta Sans", sans-serif';
   const preparedRows = rows(exams).map((row) => {
     const wrapped = row.map((value, index2) => {
       const column = columns[index2];
-      return column ? wrapCanvasText(measureContext, value, column.width - 24) : [value];
+      return column && measureContext ? wrapCanvasText(measureContext, value, column.width - 24) : [value];
     });
     return { values: wrapped, height: Math.max(58, ...wrapped.map((lines) => lines.length * 22 + 24)) };
   });
@@ -35946,10 +35979,10 @@ async function downloadPng(exams) {
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, height);
   context.fillStyle = "#0f2d2a";
-  context.font = "700 42px Arial, sans-serif";
+  context.font = '700 42px "Plus Jakarta Sans", sans-serif';
   context.fillText("Exam Routine", padding, 62);
   context.fillStyle = "#5c6f6c";
-  context.font = "20px Arial, sans-serif";
+  context.font = '500 20px "Plus Jakarta Sans", sans-serif';
   context.fillText(`Generated: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(/* @__PURE__ */ new Date())}`, padding, 101);
   context.fillStyle = "#5eead4";
   context.fillRect(padding, 127, tableWidth, 3);
@@ -35957,7 +35990,7 @@ async function downloadPng(exams) {
   context.fillStyle = "#0e7468";
   context.fillRect(padding, y3, tableWidth, headerHeight);
   context.fillStyle = "#ffffff";
-  context.font = "700 17px Arial, sans-serif";
+  context.font = '700 17px "Plus Jakarta Sans", sans-serif';
   context.textBaseline = "middle";
   let x3 = padding;
   for (const column of columns) {
@@ -35965,7 +35998,7 @@ async function downloadPng(exams) {
     x3 += column.width;
   }
   y3 += headerHeight;
-  context.font = "17px Arial, sans-serif";
+  context.font = '500 17px "Plus Jakarta Sans", sans-serif';
   for (let rowIndex = 0; rowIndex < preparedRows.length; rowIndex += 1) {
     const row = preparedRows[rowIndex];
     context.fillStyle = rowIndex % 2 ? "#f1f9f7" : "#ffffff";
@@ -35980,7 +36013,7 @@ async function downloadPng(exams) {
     for (let columnIndex = 0; columnIndex < columns.length; columnIndex += 1) {
       const lines = row.values[columnIndex] ?? [""];
       context.fillStyle = columnIndex === 3 ? "#0e7468" : "#263432";
-      context.font = columnIndex === 3 ? "700 17px Arial, sans-serif" : "17px Arial, sans-serif";
+      context.font = columnIndex === 3 ? '700 17px "Plus Jakarta Sans", sans-serif' : '500 17px "Plus Jakarta Sans", sans-serif';
       const lineHeight = 22;
       const textHeight = lines.length * lineHeight;
       let textY = y3 + (row.height - textHeight) / 2 + lineHeight / 2;
@@ -36003,7 +36036,7 @@ async function downloadPng(exams) {
   context.stroke();
   context.fillStyle = "#697a76";
   context.textAlign = "right";
-  context.font = "16px Arial, sans-serif";
+  context.font = '500 16px "Plus Jakarta Sans", sans-serif';
   context.fillText("ExamMate", width - padding, height - 22);
   const blob = await new Promise((resolve, reject) => {
     canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not create the PNG file.")), "image/png");
@@ -36015,8 +36048,13 @@ async function downloadPng(exams) {
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 3e4);
 }
-var measureCanvas = document.createElement("canvas");
-var measureContext = measureCanvas.getContext("2d");
+var measureContextInstance = null;
+function getMeasureContext() {
+  if (!measureContextInstance && typeof document !== "undefined") {
+    measureContextInstance = document.createElement("canvas").getContext("2d");
+  }
+  return measureContextInstance;
+}
 export {
   downloadPdf,
   downloadPng

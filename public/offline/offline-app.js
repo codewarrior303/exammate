@@ -156,8 +156,8 @@ void initializeOfflineWorkspace().catch(() => {
 
 pdfButton.addEventListener("click", () => {
   pdfButton.disabled = true;
-  void import("/offline/exporter.js").then(({ downloadPdf }) => {
-    downloadPdf(exams);
+  void import("/offline/exporter.js").then(async ({ downloadPdf }) => {
+    await downloadPdf(exams);
     statusNode.textContent = "PDF download started.";
   }).catch((error) => {
     statusNode.textContent = error instanceof Error ? error.message : "Could not create the PDF.";

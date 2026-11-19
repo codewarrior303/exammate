@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { ParsedExam } from "@/lib/parsers/normalize";
+import { registerPlusJakartaSans } from "@/lib/pdf-font";
 
 const MAX_PNG_EXAMS = 160;
 
@@ -48,9 +49,10 @@ function rows(exams: ParsedExam[]) {
   });
 }
 
-export function downloadPdf(exams: ParsedExam[]): void {
+export async function downloadPdf(exams: ParsedExam[]): Promise<void> {
   if (!exams.length) throw new Error("Generate a routine before exporting PDF.");
   const doc = new jsPDF({ orientation: "landscape" });
+  await registerPlusJakartaSans(doc);
   doc.setProperties({
     title: "ExamMate-Schedule",
     subject: "ExamMate exam schedule",
@@ -58,11 +60,11 @@ export function downloadPdf(exams: ParsedExam[]): void {
   });
 
   const pageWidth = doc.internal.pageSize.getWidth();
-  doc.setFont("helvetica", "bold");
+  doc.setFont("PlusJakartaSans", "bold");
   doc.setFontSize(22);
   doc.setTextColor(15, 45, 42);
   doc.text("Exam Routine", 14, 19);
-  doc.setFont("helvetica", "normal");
+  doc.setFont("PlusJakartaSans", "normal");
   doc.setFontSize(10);
   doc.setTextColor(92, 111, 108);
   doc.text(`Generated: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date())}`, 14, 27);
@@ -75,7 +77,7 @@ export function downloadPdf(exams: ParsedExam[]): void {
     body: rows(exams),
     startY: 39,
     styles: {
-      font: "helvetica",
+      font: "PlusJakartaSans",
       fontSize: 9,
       cellPadding: 3.5,
       textColor: [38, 52, 50],
@@ -83,7 +85,7 @@ export function downloadPdf(exams: ParsedExam[]): void {
       lineWidth: 0.2,
       overflow: "linebreak",
     },
-    headStyles: { fillColor: [14, 116, 104], textColor: [255, 255, 255], fontStyle: "bold" },
+    headStyles: { fillColor: [14, 116, 104], textColor: [255, 255, 255], font: "PlusJakartaSans", fontStyle: "bold" },
     columnStyles: {
       0: { cellWidth: 27 },
       1: { cellWidth: 29 },
@@ -138,7 +140,11 @@ export async function downloadPng(exams: ParsedExam[]): Promise<void> {
     { header: "FACULTY", width: tableWidth - 1200 },
   ];
   const measureContext = getMeasureContext();
-  if (measureContext) measureContext.font = "17px Arial, sans-serif";
+  await Promise.all([
+    document.fonts.load('500 17px "Plus Jakarta Sans"'),
+    document.fonts.load('700 17px "Plus Jakarta Sans"'),
+  ]);
+  if (measureContext) measureContext.font = '500 17px "Plus Jakarta Sans", sans-serif';
   const preparedRows = rows(exams).map((row) => {
     const wrapped = row.map((value, index) => {
       const column = columns[index];
@@ -166,10 +172,10 @@ export async function downloadPng(exams: ParsedExam[]): Promise<void> {
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, height);
   context.fillStyle = "#0f2d2a";
-  context.font = "700 42px Arial, sans-serif";
+  context.font = '700 42px "Plus Jakarta Sans", sans-serif';
   context.fillText("Exam Routine", padding, 62);
   context.fillStyle = "#5c6f6c";
-  context.font = "20px Arial, sans-serif";
+  context.font = '500 20px "Plus Jakarta Sans", sans-serif';
   context.fillText(`Generated: ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date())}`, padding, 101);
   context.fillStyle = "#5eead4";
   context.fillRect(padding, 127, tableWidth, 3);
@@ -178,7 +184,7 @@ export async function downloadPng(exams: ParsedExam[]): Promise<void> {
   context.fillStyle = "#0e7468";
   context.fillRect(padding, y, tableWidth, headerHeight);
   context.fillStyle = "#ffffff";
-  context.font = "700 17px Arial, sans-serif";
+  context.font = '700 17px "Plus Jakarta Sans", sans-serif';
   context.textBaseline = "middle";
   let x = padding;
   for (const column of columns) {
@@ -187,7 +193,7 @@ export async function downloadPng(exams: ParsedExam[]): Promise<void> {
   }
   y += headerHeight;
 
-  context.font = "17px Arial, sans-serif";
+  context.font = '500 17px "Plus Jakarta Sans", sans-serif';
   for (let rowIndex = 0; rowIndex < preparedRows.length; rowIndex += 1) {
     const row = preparedRows[rowIndex];
     context.fillStyle = rowIndex % 2 ? "#f1f9f7" : "#ffffff";
@@ -203,7 +209,9 @@ export async function downloadPng(exams: ParsedExam[]): Promise<void> {
     for (let columnIndex = 0; columnIndex < columns.length; columnIndex += 1) {
       const lines = row.values[columnIndex] ?? [""];
       context.fillStyle = columnIndex === 3 ? "#0e7468" : "#263432";
-      context.font = columnIndex === 3 ? "700 17px Arial, sans-serif" : "17px Arial, sans-serif";
+      context.font = columnIndex === 3
+        ? '700 17px "Plus Jakarta Sans", sans-serif'
+        : '500 17px "Plus Jakarta Sans", sans-serif';
       const lineHeight = 22;
       const textHeight = lines.length * lineHeight;
       let textY = y + (row.height - textHeight) / 2 + lineHeight / 2;
@@ -227,7 +235,7 @@ export async function downloadPng(exams: ParsedExam[]): Promise<void> {
   context.stroke();
   context.fillStyle = "#697a76";
   context.textAlign = "right";
-  context.font = "16px Arial, sans-serif";
+  context.font = '500 16px "Plus Jakarta Sans", sans-serif';
   context.fillText("ExamMate", width - padding, height - 22);
 
   const blob = await new Promise<Blob>((resolve, reject) => {
