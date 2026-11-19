@@ -2,11 +2,14 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./global.css";
 import { WebsiteLoader } from "./website-loader";
 import { RouteLoadingOverlay } from "./route-loading-overlay";
 import { PwaRegistration } from "./pwa-registration";
 import { headers } from "next/headers";
+
+const googleAnalyticsId = "G-8YG8QVHH5P";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -101,6 +104,17 @@ export default async function RootLayout({
         <PwaRegistration />
         <WebsiteLoader />
         <RouteLoadingOverlay />
+        <Script
+          src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
+          nonce={nonce}
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" nonce={nonce} strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+function gtag(){window.dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${googleAnalyticsId}');`}
+        </Script>
         {children}
         <Analytics />
         <SpeedInsights />
