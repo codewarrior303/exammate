@@ -244,16 +244,11 @@ const GOOGLE_CALENDAR_SCOPES = [
   "https://www.googleapis.com/auth/calendar.events.owned",
 ];
 
-const GOOGLE_DRIVE_SCOPES = [
-  ...GOOGLE_IDENTITY_SCOPES,
-  "https://www.googleapis.com/auth/drive.file",
-];
-
 // A Drive import can request Drive and Calendar together in one Google
 // consent flow. Users may grant Drive only; Calendar remains optional.
 const GOOGLE_CALENDAR_DRIVE_SCOPES = [
   ...GOOGLE_CALENDAR_SCOPES,
-  "https://www.googleapis.com/auth/drive.file",
+  "https://www.googleapis.com/auth/drive.readonly",
 ];
 
 const PENDING_DRIVE_IMPORT_KEY = "examMate:pendingDriveImport";
@@ -1512,9 +1507,8 @@ export default function Home() {
         }
       }
 
-      // A Drive link always needs explicit Drive authorization, even when the
-      // link happens to be publicly readable. Keep this incremental so a
-      // university account that already has Calendar access only adds Drive.
+      // A Drive link requests Drive and Calendar together, even when the link
+      // happens to be publicly readable.
       try {
         const accessResponse = await fetch("/api/drive/fetch", { cache: "no-store" });
         const access = accessResponse.ok
@@ -1546,7 +1540,7 @@ export default function Home() {
             provider: "google",
             callbackURL: "/",
             errorCallbackURL: "/?auth_error=google_oauth",
-            scopes: GOOGLE_DRIVE_SCOPES,
+            scopes: GOOGLE_CALENDAR_DRIVE_SCOPES,
             additionalParams: {
               access_type: "offline",
               include_granted_scopes: "true",
@@ -1585,7 +1579,7 @@ export default function Home() {
               provider: "google",
               callbackURL: "/",
               errorCallbackURL: "/?auth_error=google_oauth",
-              scopes: GOOGLE_DRIVE_SCOPES,
+              scopes: GOOGLE_CALENDAR_DRIVE_SCOPES,
               additionalParams: {
                 access_type: "offline",
                 include_granted_scopes: "true",

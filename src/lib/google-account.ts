@@ -39,7 +39,7 @@ export function hasDriveReadScope(
 ): boolean {
   const tokens = extractScopeTokens(scopes);
   return (
-    tokens.has("https://www.googleapis.com/auth/drive.file") ||
+    tokens.has("https://www.googleapis.com/auth/drive.readonly") ||
     tokens.has("https://www.googleapis.com/auth/drive")
   );
 }
@@ -174,7 +174,7 @@ export async function getVerifiedGoogleAccount(
                 liveScopes.has("https://www.googleapis.com/auth/calendar") ||
                 liveScopes.has("https://www.googleapis.com/auth/calendar.events");
               const liveHasDrive =
-                liveScopes.has("https://www.googleapis.com/auth/drive.file") ||
+                liveScopes.has("https://www.googleapis.com/auth/drive.readonly") ||
                 liveScopes.has("https://www.googleapis.com/auth/drive");
 
               if (liveHasCalendar) hasCalendar = true;
