@@ -4,8 +4,14 @@ import PolicyPage from "../policy-page";
 import LicenseContactLink from "./license-contact-link";
 
 export const metadata: Metadata = {
-  title: "License | ExamMate",
+  title: "License",
   description: "License terms for ExamMate's original project materials.",
+  alternates: { canonical: "/license" },
+  openGraph: {
+    title: "License | ExamMate",
+    description: "License terms for ExamMate's original project materials.",
+    url: "/license",
+  },
 };
 
 export default function LicensePage() {

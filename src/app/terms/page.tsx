@@ -2,7 +2,16 @@ import type { Metadata } from "next";
 import PolicyPage from "../policy-page";
 
 export const metadata: Metadata = {
-  title: "Terms and Conditions | ExamMate",
+  title: "Terms and Conditions",
+  description:
+    "Read the terms for using ExamMate, the university exam routine planner, including file uploads and optional Google Calendar sync.",
+  alternates: { canonical: "/terms" },
+  openGraph: {
+    title: "Terms and Conditions | ExamMate",
+    description:
+      "Read the terms for using ExamMate, the university exam routine planner, including file uploads and optional Google Calendar sync.",
+    url: "/terms",
+  },
 };
 
 export default function TermsPage() {

@@ -3,9 +3,16 @@ import PolicyPage from "../policy-page";
 import { SupportEmailLink } from "../support-email-link";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | ExamMate",
+  title: "Privacy Policy",
   description:
     "Learn what ExamMate processes when you upload a routine, import a shared Drive link, or optionally sync exams with Google Calendar.",
+  alternates: { canonical: "/privacy" },
+  openGraph: {
+    title: "Privacy Policy | ExamMate",
+    description:
+      "Learn what ExamMate processes when you upload a routine, import a shared Drive link, or optionally sync exams with Google Calendar.",
+    url: "/privacy",
+  },
 };
 
 export default function PrivacyPage() {
