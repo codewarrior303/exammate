@@ -3,7 +3,6 @@ import { Analytics } from "@vercel/analytics/next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-// @ts-expect-error Next.js resolves global CSS imports at build time.
 import "./global.css";
 import { WebsiteLoader } from "./website-loader";
 import { RouteLoadingOverlay } from "./route-loading-overlay";
