@@ -330,6 +330,33 @@ function getHeaderField(value: unknown): HeaderField | undefined {
   return undefined;
 }
 
+function hasTimeValue(value: unknown): boolean {
+  return /\b\d{1,2}[:.]\d{2}(?::\d{2})?\b/.test(String(value ?? ""));
+}
+
+function expandMergedTimeColumns(
+  columns: HeaderColumns,
+  headerRow: unknown[] | undefined,
+  sampleRows: unknown[][],
+): void {
+  if (
+    columns.time === undefined ||
+    columns.startTime !== undefined ||
+    columns.endTime !== undefined
+  ) {
+    return;
+  }
+  const nextCol = columns.time + 1;
+  const nextHeader = normalizeHeader(String(headerRow?.[nextCol] ?? ""));
+  if (nextHeader !== "") return;
+
+  if (sampleRows.some((row) => hasTimeValue(row?.[nextCol]))) {
+    columns.startTime = columns.time;
+    columns.endTime = nextCol;
+    delete columns.time;
+  }
+}
+
 export function findHeaderRow(
   rows: unknown[][],
   requireDate = true,
@@ -340,14 +367,25 @@ export function findHeaderRow(
   for (let index = 0; index < scanLimit; index += 1) {
     // Strategy A: Single row header
     const columns: HeaderColumns = {};
+    let timeHeaderHasTimeWord = false;
     rows[index]?.forEach((value, columnIndex) => {
       const field = getHeaderField(value);
-      if (field && columns[field] === undefined) columns[field] = columnIndex;
+      if (!field) return;
+      if (field === "time") {
+        const hasTimeWord = normalizeHeader(String(value ?? "")).includes("time");
+        if (columns.time === undefined || (hasTimeWord && !timeHeaderHasTimeWord)) {
+          columns.time = columnIndex;
+          timeHeaderHasTimeWord = hasTimeWord;
+        }
+        return;
+      }
+      if (columns[field] === undefined) columns[field] = columnIndex;
     });
 
     // Strategy B: 2-row multi-line header (e.g. Row 0: "Starting", Row 1: "Time")
     const nextRow = rows[index + 1];
     const mergedColumns: HeaderColumns = { ...columns };
+    let mergedTimeHasTimeWord = timeHeaderHasTimeWord;
     if (nextRow && Array.isArray(nextRow)) {
       const maxCols = Math.max(rows[index]?.length ?? 0, nextRow.length);
       for (let c = 0; c < maxCols; c++) {
@@ -355,11 +393,23 @@ export function findHeaderRow(
         const botVal = String(nextRow[c] ?? "").trim();
         const mergedText = `${topVal} ${botVal}`.trim();
         const field = getHeaderField(mergedText);
-        if (field && mergedColumns[field] === undefined) {
+        if (!field) continue;
+        if (field === "time") {
+          const hasTimeWord = normalizeHeader(mergedText).includes("time");
+          if (mergedColumns.time === undefined || (hasTimeWord && !mergedTimeHasTimeWord)) {
+            mergedColumns.time = c;
+            mergedTimeHasTimeWord = hasTimeWord;
+          }
+          continue;
+        }
+        if (mergedColumns[field] === undefined) {
           mergedColumns[field] = c;
         }
       }
     }
+
+    expandMergedTimeColumns(columns, rows[index], rows.slice(index + 1, index + 6));
+    expandMergedTimeColumns(mergedColumns, rows[index], rows.slice(index + 2, index + 7));
 
     // Evaluate single row
     if (columns.courseCode !== undefined) {
@@ -553,7 +603,7 @@ function parseTimeRange(rawValue: string, startValue = "", endValue = "") {
     return { start, end };
   }
 
-  const timeTokens = cleaned.match(/(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?)/gi) ?? [];
+  const timeTokens = cleaned.match(/(\d{1,2}(?::\d{2}(?::\d{2})?)?\s*(?:AM|PM)?)/gi) ?? [];
   if (timeTokens.length >= 2 && timeTokens[0] && timeTokens[1]) {
     return {
       start: normalizeTime(timeTokens[0]),
@@ -593,7 +643,7 @@ function normalizeTime(value: string, fallbackPeriod = ""): string {
     return "12:00";
   }
 
-  const match = trimmed.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+  const match = trimmed.match(/^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*(AM|PM)?$/i);
   if (match) {
     let hours = Number(match[1]);
     const minutes = Number(match[2] ?? 0);
