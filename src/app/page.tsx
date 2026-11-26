@@ -1976,8 +1976,25 @@ export default function Home() {
     }
   }
 
+  function createWatermarkDataUrl(): string | null {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 720;
+    canvas.height = 480;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((-35 * Math.PI) / 180);
+    ctx.font = "bold 110px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillStyle = "rgba(13, 148, 136, 0.1)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("ExamMate", 0, 0);
+    return canvas.toDataURL("image/png");
+  }
+
   async function buildPdfDocument() {
-    const [{ jsPDF, GState }, { default: autoTable }] = await Promise.all([
+    const [{ jsPDF }, { default: autoTable }] = await Promise.all([
       import("jspdf"),
       import("jspdf-autotable"),
     ]);
@@ -1991,9 +2008,15 @@ export default function Home() {
     });
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
+    const watermarkUrl = createWatermarkDataUrl();
+    const currentYear = new Date().getFullYear();
+    const footerPrefix = `© ${currentYear} ExamMate • Made by `;
+    const footerAuthor = "Ahnaf Shahriar Abir";
+    const footerUrl = "https://ahnafabir.vercel.app/";
+
     doc.setFont("PlusJakartaSans", "bold");
     doc.setFontSize(22);
-    doc.setTextColor(15, 45, 42);
+    doc.setTextColor(14, 116, 104);
     doc.text("Exam Routine", 14, 19);
     doc.setFont("PlusJakartaSans", "normal");
     doc.setFontSize(10);
@@ -2042,23 +2065,31 @@ export default function Home() {
       margin: { left: 14, right: 14, bottom: 20 },
       alternateRowStyles: { fillColor: [241, 249, 247] },
       didDrawPage: () => {
-        doc.setGState(new GState({ opacity: 0.1 }));
-        doc.setFont("PlusJakartaSans", "bold");
-        doc.setFontSize(46);
-        doc.setTextColor(13, 148, 136);
-        doc.text("ExamMate", pageWidth / 2, pageHeight / 2, {
-          align: "center",
-          angle: 35,
-        });
-        doc.setGState(new GState({ opacity: 1 }));
+        if (watermarkUrl) {
+          doc.addImage(
+            watermarkUrl,
+            "PNG",
+            (pageWidth - 120) / 2,
+            (pageHeight - 80) / 2,
+            120,
+            80,
+          );
+        }
         doc.setDrawColor(220, 232, 229);
         doc.setLineWidth(0.3);
         doc.line(14, pageHeight - 14, pageWidth - 14, pageHeight - 14);
         doc.setFont("PlusJakartaSans", "normal");
         doc.setFontSize(8);
+        const authorWidth = doc.getTextWidth(footerAuthor);
+        const prefixWidth = doc.getTextWidth(footerPrefix);
+        const authorX = pageWidth - 14 - authorWidth;
+        const prefixX = authorX - prefixWidth;
         doc.setTextColor(105, 122, 118);
-        doc.text("ExamMate", pageWidth - 14, pageHeight - 8, {
-          align: "right",
+        doc.text(footerPrefix, prefixX, pageHeight - 8);
+        doc.setFont("PlusJakartaSans", "bold");
+        doc.setTextColor(14, 116, 104);
+        doc.textWithLink(footerAuthor, authorX, pageHeight - 8, {
+          url: footerUrl,
         });
       },
     });
@@ -2151,7 +2182,7 @@ export default function Home() {
     ctx.restore();
 
     ctx.font = "bold 26px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillStyle = "#0f2d2a";
+    ctx.fillStyle = "#0e7468";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillText("Exam Routine", paddingX, 30);
@@ -2260,11 +2291,17 @@ export default function Home() {
     ctx.lineTo(width - paddingX, totalHeight - 35);
     ctx.stroke();
 
-    ctx.font = "500 11px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillStyle = "#697a76";
+    const footerPrefix = `© ${new Date().getFullYear()} ExamMate • Made by `;
+    const footerAuthor = "Ahnaf Shahriar Abir";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    ctx.fillText("ExamMate", width - paddingX, footerY);
+    ctx.font = "bold 11px 'Plus Jakarta Sans', sans-serif";
+    const authorW = ctx.measureText(footerAuthor).width;
+    ctx.fillStyle = "#0e7468";
+    ctx.fillText(footerAuthor, width - paddingX, footerY);
+    ctx.font = "500 11px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillStyle = "#697a76";
+    ctx.fillText(footerPrefix, width - paddingX - authorW, footerY);
 
     const link = document.createElement("a");
     link.download = "ExamMate-Schedule.png";

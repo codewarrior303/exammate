@@ -35878,9 +35878,13 @@ async function downloadPdf(exams) {
     creator: "ExamMate"
   });
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const footerPrefix = `\xA9 ${(/* @__PURE__ */ new Date()).getFullYear()} ExamMate \u2022 Made by `;
+  const footerAuthor = "Ahnaf Shahriar Abir";
+  const footerUrl = "https://ahnafabir.vercel.app/";
   doc.setFont("PlusJakartaSans", "bold");
   doc.setFontSize(22);
-  doc.setTextColor(15, 45, 42);
+  doc.setTextColor(14, 116, 104);
   doc.text("Exam Routine", 14, 19);
   doc.setFont("PlusJakartaSans", "normal");
   doc.setFontSize(10);
@@ -35912,7 +35916,23 @@ async function downloadPdf(exams) {
       5: { cellWidth: 43 }
     },
     margin: { left: 14, right: 14, bottom: 20 },
-    alternateRowStyles: { fillColor: [241, 249, 247] }
+    alternateRowStyles: { fillColor: [241, 249, 247] },
+    didDrawPage: () => {
+      doc.setDrawColor(220, 232, 229);
+      doc.setLineWidth(0.3);
+      doc.line(14, pageHeight - 14, pageWidth - 14, pageHeight - 14);
+      doc.setFont("PlusJakartaSans", "normal");
+      doc.setFontSize(8);
+      const authorWidth = doc.getTextWidth(footerAuthor);
+      const prefixWidth = doc.getTextWidth(footerPrefix);
+      const authorX = pageWidth - 14 - authorWidth;
+      const prefixX = authorX - prefixWidth;
+      doc.setTextColor(105, 122, 118);
+      doc.text(footerPrefix, prefixX, pageHeight - 8);
+      doc.setFont("PlusJakartaSans", "bold");
+      doc.setTextColor(14, 116, 104);
+      doc.textWithLink(footerAuthor, authorX, pageHeight - 8, { url: footerUrl });
+    }
   });
   doc.save("ExamMate-Schedule.pdf");
 }
@@ -35978,7 +35998,7 @@ async function downloadPng(exams) {
   if (!context) throw new Error("Could not prepare the PNG on this device.");
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, height);
-  context.fillStyle = "#0f2d2a";
+  context.fillStyle = "#0e7468";
   context.font = '700 42px "Plus Jakarta Sans", sans-serif';
   context.fillText("Exam Routine", padding, 62);
   context.fillStyle = "#5c6f6c";
@@ -36034,10 +36054,16 @@ async function downloadPng(exams) {
   context.moveTo(padding, height - footerHeight + 8);
   context.lineTo(width - padding, height - footerHeight + 8);
   context.stroke();
-  context.fillStyle = "#697a76";
+  const footerPrefix = `\xA9 ${(/* @__PURE__ */ new Date()).getFullYear()} ExamMate \u2022 Made by `;
+  const footerAuthor = "Ahnaf Shahriar Abir";
   context.textAlign = "right";
+  context.font = '700 16px "Plus Jakarta Sans", sans-serif';
+  const authorW = context.measureText(footerAuthor).width;
+  context.fillStyle = "#0e7468";
+  context.fillText(footerAuthor, width - padding, height - 22);
+  context.fillStyle = "#697a76";
   context.font = '500 16px "Plus Jakarta Sans", sans-serif';
-  context.fillText("ExamMate", width - padding, height - 22);
+  context.fillText(footerPrefix, width - padding - authorW, height - 22);
   const blob = await new Promise((resolve, reject) => {
     canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not create the PNG file.")), "image/png");
   });
